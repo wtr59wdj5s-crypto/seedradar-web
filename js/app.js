@@ -59,7 +59,7 @@ function $(id) {
 
 function cacheDom() {
   const ids = [
-    "langToggle", "installBtn", "aboutBtn", "offlinePill", "offlinePillText",
+    "langToggle", "installBtn", "androidDownloadBtn", "aboutBtn", "offlinePill", "offlinePillText",
     "exploreTab", "findTab", "explorePane", "findPane",
     "versionSelect", "versionNote",
     "seedInput", "seedHint", "randomSeedBtn", "applySeedBtn", "shareBtn", "copySeedBtn",
@@ -1003,9 +1003,25 @@ function isEmbedded() {
   return new URLSearchParams(location.search).has("embed");
 }
 
+function isAndroidDevice() {
+  const ua = navigator.userAgent || "";
+  return /Android/i.test(ua) || /Android/i.test(navigator.userAgentData?.platform || "");
+}
+
+function shouldShowAndroidDownload() {
+  return isAndroidDevice() && !isNativeApp() && !isEmbedded();
+}
+
+function updateAndroidDownloadButton() {
+  if (!el.androidDownloadBtn) return;
+  el.androidDownloadBtn.hidden = !shouldShowAndroidDownload();
+}
+
 function updateInstallButton() {
   if (!el.installBtn) return;
-  el.installBtn.hidden = isStandalone() || isNativeApp() || isEmbedded();
+  // On Android, the floating APK download is the primary install action; the
+  // browser's PWA install prompt would duplicate it.
+  el.installBtn.hidden = isStandalone() || isNativeApp() || isEmbedded() || shouldShowAndroidDownload();
 }
 
 function updateConnectivityPill() {
@@ -1021,6 +1037,7 @@ function updateConnectivityPill() {
 }
 
 function setupInstall() {
+  updateAndroidDownloadButton();
   updateInstallButton();
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();

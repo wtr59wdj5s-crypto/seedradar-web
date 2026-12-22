@@ -1,6 +1,6 @@
 /* Seed Radar service worker: fresh online, fully usable offline. */
 
-const CACHE_NAME = "seed-radar-v2.0.0";
+const CACHE_NAME = "seed-radar-v2.1.0";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -55,6 +55,11 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // App installers can be large; always let the browser download them
+  // directly instead of filling the offline cache with APK/IPA binaries.
+  if (url.pathname.endsWith(".apk") || url.pathname.endsWith(".ipa") || url.pathname.includes("/downloads/")) {
+    return;
+  }
 
   event.respondWith(
     fetch(request)

@@ -21,6 +21,7 @@ const TRANSLATIONS = {
   "种子雷达": "Seed Radar",
   "本地运算": "On-device",
   "安装应用": "Install app",
+  "下载安卓 App": "Download Android App",
   "种子地图": "Seed Map",
   "寻找种子": "Seed Finder",
   "游戏版本": "Game version",
