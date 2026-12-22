@@ -127,6 +127,8 @@ const TRANSLATIONS = {
   "可交互的 Minecraft 群系与结构地图。拖拽平移，滚轮缩放。": "Interactive Minecraft biome and structure map. Drag to pan, scroll to zoom.",
   "编辑当前种子": "Edit current seed",
   "地图控制": "Map controls",
+  "打开全屏地图": "Open fullscreen map",
+  "退出全屏地图": "Exit fullscreen map",
   "放大": "Zoom in",
   "放大地图": "Zoom in the map",
   "缩小": "Zoom out",

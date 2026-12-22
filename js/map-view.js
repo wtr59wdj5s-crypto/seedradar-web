@@ -85,6 +85,8 @@ export class MapView {
     this._resizeRaf = 0;
     this._previewShown = false;
     this._scrollTimer = 0;
+    this.touchArrow = canvas.parentElement?.querySelector("#mapTouchArrow") || null;
+    this._touchArrowTimer = 0;
 
     this._bindEvents();
     this._resizeToCanvas();
@@ -860,6 +862,45 @@ export class MapView {
     return best;
   }
 
+  _showTouchArrow(clientX, clientY) {
+    if (!this.touchArrow) return;
+    const rect = this.canvas.getBoundingClientRect();
+    this.touchArrow.style.left = `${clientX - rect.left}px`;
+    this.touchArrow.style.top = `${clientY - rect.top}px`;
+    this.touchArrow.classList.add("is-visible");
+    if (this._touchArrowTimer) {
+      window.clearTimeout(this._touchArrowTimer);
+      this._touchArrowTimer = 0;
+    }
+  }
+
+  _hideTouchArrow(delay = 0) {
+    if (!this.touchArrow) return;
+    if (this._touchArrowTimer) window.clearTimeout(this._touchArrowTimer);
+    if (delay > 0) {
+      this._touchArrowTimer = window.setTimeout(() => {
+        this._touchArrowTimer = 0;
+        this.touchArrow?.classList.remove("is-visible");
+      }, delay);
+      return;
+    }
+    this._touchArrowTimer = 0;
+    this.touchArrow.classList.remove("is-visible");
+  }
+
+  _setTapTarget(clientX, clientY) {
+    if (!this.worldReady || this.pan?.moved || this.pinch) return;
+    const rect = this.canvas.getBoundingClientRect();
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+    if (px < 0 || py < 0 || px > this.cssW || py > this.cssH) return;
+    const bounds = this.getWorldBounds();
+    this.setJumpTarget(
+      Math.round(bounds.left + px / this.zoom),
+      Math.round(bounds.top + py / this.zoom),
+    );
+  }
+
   _queueHover(event) {
     this._hoverEvent = { clientX: event.clientX, clientY: event.clientY };
     if (this._hoverRaf) return;
@@ -898,6 +939,7 @@ export class MapView {
   _onPointerDown = (event) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     event.preventDefault();
+    if (event.pointerType === "touch") this._showTouchArrow(event.clientX, event.clientY);
     // Focusing on touch makes iOS draw a keyboard-style focus ring around
     // the whole map. Keyboard users still get it via Tab.
     if (event.pointerType !== "touch") this.canvas.focus({ preventScroll: true });
@@ -917,6 +959,7 @@ export class MapView {
       return;
     }
     this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (event.pointerType === "touch") this._showTouchArrow(event.clientX, event.clientY);
 
     if (this.pinch) {
       this._schedulePinch();
@@ -943,6 +986,7 @@ export class MapView {
     if (!this.pointers.has(event.pointerId)) return;
     this.pointers.delete(event.pointerId);
     this.canvas.releasePointerCapture?.(event.pointerId);
+    if (event.pointerType === "touch") this._hideTouchArrow(420);
 
     if (this.pinch) {
       if (this.pointers.size < 2) {
@@ -968,6 +1012,7 @@ export class MapView {
         this._emitViewChange();
       } else if (event.type === "pointerup") {
         this._emitHover(event.clientX, event.clientY);
+        if (event.pointerType === "touch") this._setTapTarget(event.clientX, event.clientY);
       }
       this._queueHover(event);
     }
@@ -976,6 +1021,7 @@ export class MapView {
   _onPointerCancel = (event) => {
     if (!this.pointers.has(event.pointerId)) return;
     this.pointers.delete(event.pointerId);
+    this._hideTouchArrow();
     if (this.pinch) {
       this.pinch = null;
       this.pan = null;
@@ -1003,6 +1049,7 @@ export class MapView {
     this.pinch = null;
     this.pointers.clear();
     this.canvas.classList.remove("is-grabbing");
+    this._hideTouchArrow(300);
     if (active && this.worldReady) {
       this.rebuild();
       this._emitViewChange();

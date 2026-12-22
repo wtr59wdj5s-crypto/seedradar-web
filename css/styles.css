@@ -1822,6 +1822,33 @@ input[type="range"].range:focus-visible {
   gap: 6px;
 }
 
+.map-touch-arrow {
+  position: absolute;
+  z-index: 9;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, calc(-100% - 14px));
+  transition: opacity 0.12s ease;
+}
+
+.map-touch-arrow.is-visible {
+  opacity: 1;
+}
+
+.map-touch-arrow svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #f4fff6;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
+}
+
 .map-tooltip {
   position: absolute;
   z-index: 8;
@@ -2408,4 +2435,72 @@ html.is-embedded .topbar {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ------------------------------------------------------- fullscreen map mode */
+
+#fullscreenBtn .fullscreen-collapse {
+  display: none;
+}
+
+html.map-fullscreen,
+html.map-fullscreen body {
+  overflow: hidden;
+}
+
+html.map-fullscreen .topbar,
+html.map-fullscreen .panel,
+html.map-fullscreen .skip-link,
+html.map-fullscreen .android-download-fab {
+  display: none !important;
+}
+
+html.map-fullscreen .map-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#fullscreenBtn .fullscreen-expand {
+  display: block;
+}
+
+html.map-fullscreen #fullscreenBtn .fullscreen-expand {
+  display: none;
+}
+
+html.map-fullscreen #fullscreenBtn .fullscreen-collapse {
+  display: block;
+}
+
+html.map-fullscreen .map-hud-top {
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: calc(10px + env(safe-area-inset-left, 0px));
+}
+
+html.map-fullscreen .map-controls {
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: calc(10px + env(safe-area-inset-right, 0px));
+}
+
+html.map-fullscreen .map-readout {
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  left: calc(10px + env(safe-area-inset-left, 0px));
+}
+
+html.map-fullscreen .map-scale {
+  bottom: calc(49px + env(safe-area-inset-bottom, 0px));
+  left: calc(10px + env(safe-area-inset-left, 0px));
+}
+
+html.map-fullscreen .map-legend {
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  right: calc(16px + env(safe-area-inset-right, 0px));
 }

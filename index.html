@@ -285,6 +285,10 @@
     <section class="map-shell" id="mapShell" aria-label="种子地图">
       <canvas id="mapCanvas" tabindex="0" aria-label="可交互的 Minecraft 群系与结构地图。拖拽平移，滚轮缩放。"></canvas>
 
+      <div class="map-touch-arrow" id="mapTouchArrow" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 2v18"/><path d="m4 14 8 8 8-8"/></svg>
+      </div>
+
       <div class="map-hud-top">
         <button class="seed-pill glass" id="seedPill" type="button" title="编辑当前种子" aria-label="编辑当前种子">
           <span class="pill-kicker">CURRENT SEED <span class="pill-version" id="seedPillVersion">—</span></span>
@@ -305,6 +309,10 @@
         </button>
         <button class="map-control-btn" id="originBtn" type="button" aria-label="回到坐标原点" title="回到坐标原点">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10.5V19h11v-8.5"/><path d="M10 19v-5h4v5"/></svg>
+        </button>
+        <button class="map-control-btn" id="fullscreenBtn" type="button" aria-label="打开全屏地图" title="打开全屏地图" aria-pressed="false">
+          <svg class="fullscreen-expand" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5"/><path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="M21 16v5h-5"/></svg>
+          <svg class="fullscreen-collapse" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h5V3"/><path d="M16 3v5h5"/><path d="M3 16h5v5"/><path d="M21 16v5h-5"/></svg>
         </button>
       </div>
 

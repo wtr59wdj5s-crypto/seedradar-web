@@ -74,7 +74,7 @@ function cacheDom() {
     "startFindBtn", "stopFindBtn", "findProgress", "findProgressText", "findProgressFound",
     "findProgressBar", "findProgressBarOuter", "findProgressNote", "clearResultsBtn", "findResults", "resultsTitle",
     "mapShell", "mapCanvas", "seedPill", "seedPillVersion", "seedPillValue",
-    "zoomInBtn", "zoomOutBtn", "locateBtn", "originBtn",
+    "zoomInBtn", "zoomOutBtn", "locateBtn", "originBtn", "fullscreenBtn",
     "mapScale", "mapScaleBar", "mapScaleLabel",
     "mapCoords", "mapBiome", "mapTooltip", "panel",
     "aboutDialog", "closeAboutBtn", "aboutDoneBtn",
@@ -1041,6 +1041,24 @@ function isEmbedded() {
   return new URLSearchParams(location.search).has("embed");
 }
 
+function isMapFullscreen() {
+  return document.documentElement.classList.contains("map-fullscreen");
+}
+
+function setMapFullscreen(enabled) {
+  const active = Boolean(enabled);
+  document.documentElement.classList.toggle("map-fullscreen", active);
+  if (el.fullscreenBtn) {
+    const label = active ? "退出全屏地图" : "打开全屏地图";
+    el.fullscreenBtn.setAttribute("aria-label", label);
+    el.fullscreenBtn.setAttribute("title", label);
+    el.fullscreenBtn.setAttribute("aria-pressed", String(active));
+  }
+  window.requestAnimationFrame(() => {
+    if (mapView?.worldReady) mapView.rebuild();
+  });
+}
+
 function isAndroidDevice() {
   const ua = navigator.userAgent || "";
   return /Android/i.test(ua) || /Android/i.test(navigator.userAgentData?.platform || "");
@@ -1299,6 +1317,13 @@ function bindAppEvents() {
     if (state.spawn) mapView.locate(state.spawn.x, state.spawn.z);
   });
   el.originBtn.addEventListener("click", () => mapView.locate(0, 0));
+  el.fullscreenBtn?.addEventListener("click", () => setMapFullscreen(!isMapFullscreen()));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && isMapFullscreen()) {
+      event.preventDefault();
+      setMapFullscreen(false);
+    }
+  });
   el.zoomInBtn.addEventListener("click", () => mapView.zoomBy(1.35));
   el.zoomOutBtn.addEventListener("click", () => mapView.zoomBy(0.74));
   el.seedPill.addEventListener("click", () => {
