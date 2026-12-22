@@ -1,6 +1,77 @@
 import createModule from "../engine/seed_engine.js";
 import { splitSeed, toSigned64 } from "./seed.js";
 
+// GitHub Pages is often very slow from mainland China. The same public build
+// is also available from jsDelivr, so race the CDN against the local copy and
+// use whichever arrives first. The local copy still wins inside the native
+// app and when offline (it is precached by the service worker).
+const ENGINE_WASM_URLS = [
+  "https://cdn.jsdelivr.net/gh/wtr59wdj5s-crypto/seedradar-web@main/engine/seed_engine.wasm",
+  new URL("../engine/seed_engine.wasm", import.meta.url).href,
+];
+let wasmBytesPromise = null;
+const IS_NODE = Boolean(globalThis.process?.versions?.node) && globalThis.process?.type !== "renderer";
+
+function isWasmBinary(bytes) {
+  return bytes.length >= 4 && bytes[0] === 0x00 && bytes[1] === 0x61 && bytes[2] === 0x73 && bytes[3] === 0x6d;
+}
+
+function fetchWasmBytes(urls) {
+  return new Promise((resolve, reject) => {
+    let pending = urls.length;
+    let settled = false;
+    const controllers = urls.map(() => new AbortController());
+
+    for (let index = 0; index < urls.length; index++) {
+      fetch(urls[index], { signal: controllers[index].signal })
+        .then(async (response) => {
+          if (!response.ok) throw new Error(`${response.status} ${response.url}`);
+          const bytes = new Uint8Array(await response.arrayBuffer());
+          if (!isWasmBinary(bytes)) throw new Error("Invalid WebAssembly response");
+          if (settled) return;
+          settled = true;
+          controllers.forEach((controller, other) => {
+            if (other !== index) controller.abort();
+          });
+          resolve(bytes);
+        })
+        .catch((error) => {
+          pending--;
+          if (!settled && pending === 0) reject(error);
+        });
+    }
+  });
+}
+
+function getWasmBytes() {
+  if (!wasmBytesPromise) {
+    wasmBytesPromise = fetchWasmBytes(ENGINE_WASM_URLS).catch((error) => {
+      // Let a later boot attempt retry after a transient network failure.
+      wasmBytesPromise = null;
+      throw error;
+    });
+  }
+  return wasmBytesPromise;
+}
+
+async function createEngineModule() {
+  // Node's Emscripten loader reads the local file through fs and cannot use
+  // object URLs. The browser WebView/worker paths use the race below.
+  if (IS_NODE) return createModule();
+
+  const bytes = await getWasmBytes();
+  const wasmUrl = URL.createObjectURL(new Blob([bytes], { type: "application/wasm" }));
+  try {
+    return await createModule({
+      locateFile(path) {
+        return path.endsWith(".wasm") ? wasmUrl : path;
+      },
+    });
+  } finally {
+    URL.revokeObjectURL(wasmUrl);
+  }
+}
+
 /**
  * Friendly display labels for a few engine version tags.
  * The value shown to users is the Minecraft release the tag models.
@@ -35,7 +106,7 @@ export class SeedEngine {
   }
 
   async init() {
-    this.mod = await createModule();
+    this.mod = await createEngineModule();
     this._readVersionRegistry();
     this._readStructures();
     this._readPalette();
