@@ -1439,8 +1439,12 @@ async function boot() {
     // created lazily when the finder tab is opened, so the map has the device
     // to itself during startup.
     window.setTimeout(() => {
-      registerServiceWorker();
-    }, 600);
+      if ("requestIdleCallback" in window) {
+        window.requestIdleCallback(() => registerServiceWorker(), { timeout: 2500 });
+      } else {
+        registerServiceWorker();
+      }
+    }, 800);
   } catch (error) {
     showBootError(error);
   }

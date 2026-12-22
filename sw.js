@@ -1,4 +1,4 @@
-/* Seed Radar service worker: fresh online, fully usable offline. */
+/* Seed Radar service worker: versioned, cache-first, fully usable offline. */
 
 const CACHE_NAME = "seed-radar-v2.2.0";
 const PRECACHE = [
