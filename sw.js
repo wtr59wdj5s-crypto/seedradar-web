@@ -1,6 +1,6 @@
 /* Seed Radar service worker: fresh online, fully usable offline. */
 
-const CACHE_NAME = "seed-radar-v2.1.0";
+const CACHE_NAME = "seed-radar-v2.2.0";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -24,8 +24,6 @@ const PRECACHE = [
   "./icons/favicon.svg",
   "./icons/favicon.png",
   "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/icon-maskable-512.png",
   "./icons/apple-touch-icon.png",
 ];
 
@@ -61,23 +59,27 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Cache-first for repeat visits. The cache is versioned by CACHE_NAME and
+  // the newly activated worker precaches the current release, so updates
+  // still replace the old bundle as soon as the app reloads.
   event.respondWith(
-    fetch(request)
-      .then((response) => {
-        if (response && response.status === 200 && response.type === "basic") {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
-        }
-        return response;
-      })
-      .catch(async () => {
-        const cached = await caches.match(request);
-        if (cached) return cached;
-        if (request.mode === "navigate") {
-          const fallback = await caches.match("./index.html");
-          if (fallback) return fallback;
-        }
-        return Response.error();
-      }),
+    caches.match(request).then((cached) => {
+      if (cached) return cached;
+      return fetch(request)
+        .then((response) => {
+          if (response && response.status === 200 && response.type === "basic") {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+          }
+          return response;
+        })
+        .catch(async () => {
+          if (request.mode === "navigate") {
+            const fallback = await caches.match("./index.html");
+            if (fallback) return fallback;
+          }
+          return Response.error();
+        });
+    }),
   );
 });

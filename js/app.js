@@ -971,6 +971,15 @@ function setMode(mode) {
   el.findTab.setAttribute("aria-selected", String(isFind));
   el.explorePane.hidden = isFind;
   el.findPane.hidden = !isFind;
+  if (isFind) {
+    // Start the finder engine only when the finder is actually opened instead
+    // of competing with the first map render for CPU and WebAssembly memory.
+    try {
+      ensureFinderWorker();
+    } catch (error) {
+      console.warn("Finder worker warmup failed:", error);
+    }
+  }
   schedulePersist();
 }
 
@@ -1426,13 +1435,10 @@ async function boot() {
     window.__seedCompassReady = true;
     hideBootOverlay();
 
-    // Warm the worker after the first paint so the map appears immediately.
+    // Register the offline cache after the first paint. The finder worker is
+    // created lazily when the finder tab is opened, so the map has the device
+    // to itself during startup.
     window.setTimeout(() => {
-      try {
-        ensureFinderWorker();
-      } catch (error) {
-        console.warn("Finder worker warmup failed:", error);
-      }
       registerServiceWorker();
     }, 600);
   } catch (error) {

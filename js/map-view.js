@@ -78,6 +78,8 @@ export class MapView {
     this.pinch = null;
     this._hoverRaf = 0;
     this._hoverEvent = null;
+    this._panRaf = 0;
+    this._pinchRaf = 0;
     this._zoomRaf = 0;
     this._resizeRaf = 0;
     this._previewShown = false;
@@ -161,7 +163,8 @@ export class MapView {
     const height = Math.round(rect.height);
     if (width < 2 || height < 2) return false;
 
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const maxDpr = window.matchMedia?.("(pointer: coarse)").matches || window.innerWidth <= 1023 ? 1.5 : 2;
+    const dpr = Math.min(maxDpr, window.devicePixelRatio || 1);
     const pixelWidth = Math.round(width * dpr);
     const pixelHeight = Math.round(height * dpr);
     const changed =
@@ -653,9 +656,29 @@ export class MapView {
       centerZ: this.centerZ,
       zoom: this.zoom,
       moved: false,
+      dx: 0,
+      dy: 0,
     };
     this._captureSnapshot();
     this.canvas.classList.add("is-grabbing");
+  }
+
+  _schedulePanPreview() {
+    if (this._panRaf) return;
+    this._panRaf = requestAnimationFrame(() => {
+      this._panRaf = 0;
+      if (!this.pan) return;
+      this._drawPanPreview(this.pan.dx, this.pan.dy);
+      this._emitViewChange();
+    });
+  }
+
+  _schedulePinch() {
+    if (this._pinchRaf) return;
+    this._pinchRaf = requestAnimationFrame(() => {
+      this._pinchRaf = 0;
+      if (this.pinch) this._updatePinch();
+    });
   }
 
   _startPinch() {
@@ -831,7 +854,7 @@ export class MapView {
     this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 
     if (this.pinch) {
-      this._updatePinch();
+      this._schedulePinch();
       return;
     }
     if (!this.pan) return;
@@ -846,8 +869,9 @@ export class MapView {
     this.centerZ = clamp(
       this.pan.centerZ - dy / this.pan.zoom, -MAX_WORLD_COORD, MAX_WORLD_COORD,
     );
-    this._drawPanPreview(dx, dy);
-    this._emitViewChange();
+    this.pan.dx = dx;
+    this.pan.dy = dy;
+    this._schedulePanPreview();
   };
 
   _onPointerUp = (event) => {

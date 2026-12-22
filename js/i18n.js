@@ -402,13 +402,24 @@ function updateLanguageChrome(lang) {
 function applyLanguage(lang, { initial = false } = {}) {
   language = lang;
   updateLanguageChrome(lang);
-  if (lang === "en") translateElementTree(document.body);
-  else restoreAll();
+  if (lang === "en") {
+    translateElementTree(document.body);
+    observe();
+  } else {
+    stopObserving();
+    restoreAll();
+  }
   if (!initial) window.dispatchEvent(new CustomEvent("seedradar:languagechange", { detail: { language: lang } }));
 }
 
+function stopObserving() {
+  if (!observer) return;
+  observer.disconnect();
+  observer = null;
+}
+
 function observe() {
-  if (observer) return;
+  if (observer || language !== "en") return;
   observer = new MutationObserver((mutations) => {
     if (language !== "en") return;
     for (const mutation of mutations) {
@@ -433,7 +444,6 @@ function observe() {
 /** Call once after the initial DOM is available. */
 export function initI18n() {
   applyLanguage(language, { initial: true });
-  observe();
   return language;
 }
 
