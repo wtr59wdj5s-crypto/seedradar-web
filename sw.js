@@ -1,6 +1,6 @@
 /* Seed Radar service worker: versioned, cache-first, fully usable offline. */
 
-const CACHE_NAME = "seed-radar-v2.3.0";
+const CACHE_NAME = "seed-radar-v2.4.0";
 const PRECACHE = [
   "./",
   "./index.html",
