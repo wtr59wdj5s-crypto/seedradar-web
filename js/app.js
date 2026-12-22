@@ -52,6 +52,8 @@ let toastTimer = 0;
 let serviceWorkerReady = false;
 let lastSearchError = null;
 let lastMapErrorAt = 0;
+let lastScaleZoom = null;
+let lastScaleNarrow = null;
 
 function $(id) {
   return document.getElementById(id);
@@ -73,6 +75,7 @@ function cacheDom() {
     "findProgressBar", "findProgressBarOuter", "findProgressNote", "clearResultsBtn", "findResults", "resultsTitle",
     "mapShell", "mapCanvas", "seedPill", "seedPillVersion", "seedPillValue",
     "zoomInBtn", "zoomOutBtn", "locateBtn", "originBtn",
+    "mapScale", "mapScaleBar", "mapScaleLabel",
     "mapCoords", "mapBiome", "mapTooltip", "panel",
     "aboutDialog", "closeAboutBtn", "aboutDoneBtn",
     "installDialog", "closeInstallBtn", "installDoneBtn",
@@ -323,6 +326,31 @@ function syncCenterHud() {
   el.centerCoords.textContent = `X ${formatInt(state.view.centerX)} · Z ${formatInt(state.view.centerZ)}`;
 }
 
+function niceScaleDistance(maxBlocks) {
+  const safe = Math.max(Number(maxBlocks) || 0, 1e-9);
+  const base = 10 ** Math.floor(Math.log10(safe));
+  let nice = base;
+  for (const step of [1, 2, 5, 10]) {
+    if (step * base <= safe + 1e-9) nice = step * base;
+  }
+  return nice;
+}
+
+function updateScaleBar(force = false) {
+  if (!el.mapScale || !el.mapScaleBar || !el.mapScaleLabel) return;
+  const zoom = Number(state.view?.zoom);
+  if (!Number.isFinite(zoom) || zoom <= 0) return;
+  const narrow = window.matchMedia("(max-width: 1023px)").matches;
+  if (!force && zoom === lastScaleZoom && narrow === lastScaleNarrow) return;
+  lastScaleZoom = zoom;
+  lastScaleNarrow = narrow;
+  const maxBarPx = narrow ? 64 : 84;
+  const distance = niceScaleDistance(maxBarPx / zoom);
+  el.mapScaleBar.style.width = `${Math.max(1, distance * zoom).toFixed(1)}px`;
+  el.mapScaleLabel.textContent = `${formatInt(distance)} 格`;
+  el.mapScale.hidden = false;
+}
+
 function setReadout(x, z, biomeName = null) {
   el.mapCoords.textContent = `X ${formatInt(x)} · Z ${formatInt(z)}`;
   if (biomeName !== null) {
@@ -361,6 +389,7 @@ function syncWorldUi() {
   updateFinderVersionUi();
   updateFinderModeUi();
   syncCenterHud();
+  updateScaleBar();
   updateRangeUi();
   updateProgressUi();
 }
@@ -1114,6 +1143,7 @@ const mapHandlers = {
       zoom: view.zoom,
     };
     syncCenterHud();
+    updateScaleBar();
     resetReadout();
     schedulePersist();
   },
@@ -1250,8 +1280,11 @@ function bindAppEvents() {
       showToast("请填写 X 和 Z 两个坐标");
       return;
     }
-    mapView.locate(Math.round(x), Math.round(z));
-    showToast(`已跳到 X ${formatInt(Math.round(x))} · Z ${formatInt(Math.round(z))}`);
+    const targetX = Math.round(x);
+    const targetZ = Math.round(z);
+    mapView.setJumpTarget(targetX, targetZ, { redraw: false });
+    mapView.locate(targetX, targetZ);
+    showToast(`已跳到 X ${formatInt(targetX)} · Z ${formatInt(targetZ)}`);
   };
   el.jumpBtn.addEventListener("click", jumpToCoordinates);
   for (const input of [el.jumpX, el.jumpZ]) {
@@ -1333,6 +1366,7 @@ function bindAppEvents() {
 
   window.addEventListener("online", updateConnectivityPill);
   window.addEventListener("offline", updateConnectivityPill);
+  window.addEventListener("resize", () => updateScaleBar(true));
   window.addEventListener("pagehide", persistNow);
 }
 

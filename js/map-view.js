@@ -45,6 +45,7 @@ export class MapView {
     this.versionValue = null;
     this.seed = null;
     this.spawn = null;
+    this.jumpTarget = null;
     this.selected = new Set();
     this.worldReady = false;
     this.markers = [];
@@ -104,6 +105,7 @@ export class MapView {
     this.versionValue = Number(versionValue);
     this.seed = seed;
     this.spawn = spawn || null;
+    this.jumpTarget = null;
     this.markers = [];
     this.worldReady = true;
     if (redraw) this.rebuild();
@@ -135,6 +137,19 @@ export class MapView {
     this.centerZ = clamp(Number(z) || 0, -MAX_WORLD_COORD, MAX_WORLD_COORD);
     this.rebuild();
     this._emitViewChange();
+  }
+
+  /**
+   * Mark the coordinates entered in the jump form. The arrow is a map
+   * landmark: it stays at that world position while the user pans or zooms.
+   */
+  setJumpTarget(x, z, { redraw = true } = {}) {
+    const targetX = Number(x);
+    const targetZ = Number(z);
+    this.jumpTarget = Number.isFinite(targetX) && Number.isFinite(targetZ)
+      ? { x: targetX, z: targetZ }
+      : null;
+    if (redraw && this.worldReady) this._drawScene();
   }
 
   zoomBy(factor, clientX, clientY) {
@@ -284,6 +299,7 @@ export class MapView {
     const markers = this._collectMarkers();
     this.markers = markers;
     this._drawMarkers(markers);
+    this._drawJumpTarget();
     this._drawSpawn();
   }
 
@@ -558,6 +574,55 @@ export class MapView {
       ctx.fillText(marker.icon, screen.x, screen.y + 0.8);
       ctx.restore();
     }
+  }
+
+  _drawJumpTarget() {
+    if (!this.jumpTarget) return;
+    const ctx = this.ctx;
+    const screen = this._worldToScreen(this.jumpTarget.x, this.jumpTarget.z);
+    if (
+      screen.x < -30 || screen.y < -30 ||
+      screen.x > this.cssW + 30 || screen.y > this.cssH + 30
+    ) {
+      return;
+    }
+
+    const x = screen.x;
+    const y = screen.y;
+    const headHalfWidth = 6.5;
+    const headHeight = 8;
+    const stemHalfWidth = 2.4;
+    const stemHeight = 8;
+
+    ctx.save();
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - headHalfWidth, y - headHeight);
+    ctx.lineTo(x - stemHalfWidth, y - headHeight);
+    ctx.lineTo(x - stemHalfWidth, y - headHeight - stemHeight);
+    ctx.lineTo(x + stemHalfWidth, y - headHeight - stemHeight);
+    ctx.lineTo(x + stemHalfWidth, y - headHeight);
+    ctx.lineTo(x + headHalfWidth, y - headHeight);
+    ctx.closePath();
+    ctx.fillStyle = "#59d6c5";
+    ctx.fill();
+    ctx.shadowColor = "transparent";
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = "rgba(4, 18, 12, 0.92)";
+    ctx.stroke();
+
+    // The dot is the exact jumped-to block, so the arrow's tip has a clear
+    // anchor even when it overlaps a structure marker.
+    ctx.beginPath();
+    ctx.arc(x, y, 2.2, 0, Math.PI * 2);
+    ctx.fillStyle = "#eff8f0";
+    ctx.fill();
+    ctx.restore();
   }
 
   _drawSpawn() {

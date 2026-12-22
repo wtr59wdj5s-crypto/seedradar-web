@@ -1769,6 +1769,38 @@ input[type="range"].range:focus-visible {
   text-overflow: ellipsis;
 }
 
+.map-scale {
+  position: absolute;
+  bottom: 58px;
+  left: 16px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 10px;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1;
+  border-radius: 10px;
+  pointer-events: none;
+}
+
+.scale-bar {
+  display: block;
+  width: 60px;
+  height: 8px;
+  box-sizing: border-box;
+  border-right: 1px solid rgba(228, 244, 231, 0.62);
+  border-bottom: 1px solid rgba(228, 244, 231, 0.62);
+  border-left: 1px solid rgba(228, 244, 231, 0.62);
+}
+
+.scale-label {
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .map-legend {
   position: absolute;
   right: 16px;
@@ -2241,6 +2273,14 @@ input[type="range"].range:focus-visible {
     max-width: calc(100% - 20px);
     padding: 7px 10px;
     font-size: 10.5px;
+  }
+
+  .map-scale {
+    bottom: 49px;
+    left: 10px;
+    gap: 7px;
+    padding: 5px 8px;
+    font-size: 10px;
   }
 
   .readout-coords {
