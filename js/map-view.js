@@ -82,11 +82,17 @@ export class MapView {
     this._panRaf = 0;
     this._pinchRaf = 0;
     this._zoomRaf = 0;
+    this._zoomPreviewRaf = 0;
+    this._zoomPreviewActive = false;
+    this._zoomPreviewStart = null;
+    this._zoomPreviewTimer = 0;
     this._resizeRaf = 0;
     this._previewShown = false;
     this._scrollTimer = 0;
     this.touchArrow = canvas.parentElement?.querySelector("#mapTouchArrow") || null;
     this._touchArrowTimer = 0;
+    this._touchArrowRaf = 0;
+    this._touchArrowPoint = null;
 
     this._bindEvents();
     this._resizeToCanvas();
@@ -167,6 +173,16 @@ export class MapView {
 
   rebuild() {
     if (!this.worldReady || !this._resizeToCanvas()) return;
+    if (this._zoomPreviewTimer) {
+      window.clearTimeout(this._zoomPreviewTimer);
+      this._zoomPreviewTimer = 0;
+    }
+    if (this._zoomPreviewRaf) {
+      cancelAnimationFrame(this._zoomPreviewRaf);
+      this._zoomPreviewRaf = 0;
+    }
+    this._zoomPreviewActive = false;
+    this._zoomPreviewStart = null;
     this._invalidateDetail();
     this._buildBaseMap();
     this._drawScene();
@@ -748,6 +764,70 @@ export class MapView {
     });
   }
 
+  _beginZoomPreview() {
+    if (this._zoomPreviewActive) return;
+    this._captureSnapshot();
+    this._zoomPreviewStart = {
+      zoom: this.zoom,
+      centerX: this.centerX,
+      centerZ: this.centerZ,
+    };
+    this._zoomPreviewActive = true;
+  }
+
+  _drawZoomPreview() {
+    if (!this._zoomPreviewActive || !this._zoomPreviewStart) return;
+    const start = this._zoomPreviewStart;
+    const ctx = this.ctx;
+    const scale = this.zoom / start.zoom;
+    const srcCenterX = this.cssW / 2 + (this.centerX - start.centerX) * start.zoom;
+    const srcCenterY = this.cssH / 2 + (this.centerZ - start.centerZ) * start.zoom;
+
+    ctx.save();
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.fillStyle = MAP_BACKGROUND;
+    ctx.fillRect(0, 0, this.cssW, this.cssH);
+    ctx.translate(this.cssW / 2, this.cssH / 2);
+    ctx.scale(scale, scale);
+    ctx.translate(-srcCenterX, -srcCenterY);
+    ctx.drawImage(
+      this.snapshotCanvas,
+      0,
+      0,
+      this.snapshotCanvas.width,
+      this.snapshotCanvas.height,
+      0,
+      0,
+      this.cssW,
+      this.cssH,
+    );
+    ctx.restore();
+    this._previewShown = true;
+  }
+
+  _scheduleZoomPreview() {
+    if (this._zoomPreviewRaf) return;
+    this._zoomPreviewRaf = requestAnimationFrame(() => {
+      this._zoomPreviewRaf = 0;
+      this._drawZoomPreview();
+      this._emitViewChange();
+    });
+  }
+
+  _scheduleZoomSettle() {
+    if (this._zoomPreviewTimer) window.clearTimeout(this._zoomPreviewTimer);
+    this._zoomPreviewTimer = window.setTimeout(() => {
+      this._zoomPreviewTimer = 0;
+      this._finishZoomPreview();
+    }, 160);
+  }
+
+  _finishZoomPreview() {
+    if (!this._zoomPreviewActive) return;
+    this.rebuild();
+  }
+
   _startPinch() {
     const points = [...this.pointers.values()];
     if (points.length < 2) return;
@@ -755,6 +835,7 @@ export class MapView {
     const rect = this.canvas.getBoundingClientRect();
     const midX = (a.x + b.x) / 2 - rect.left;
     const midY = (a.y + b.y) / 2 - rect.top;
+    this._hideTouchArrow();
     this.pinch = {
       startDistance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
       startMidX: midX,
@@ -825,6 +906,7 @@ export class MapView {
     const worldZ = this.centerZ + (py - this.cssH / 2) / this.zoom;
     const newZoom = clamp(this.zoom * factor, MIN_ZOOM, MAX_ZOOM);
     if (newZoom === this.zoom) return;
+    this._beginZoomPreview();
     this.zoom = newZoom;
     this.centerX = clamp(
       worldX - (px - this.cssW / 2) / newZoom, -MAX_WORLD_COORD, MAX_WORLD_COORD,
@@ -832,13 +914,8 @@ export class MapView {
     this.centerZ = clamp(
       worldZ - (py - this.cssH / 2) / newZoom, -MAX_WORLD_COORD, MAX_WORLD_COORD,
     );
-    this._emitViewChange();
-
-    if (this._zoomRaf) return;
-    this._zoomRaf = requestAnimationFrame(() => {
-      this._zoomRaf = 0;
-      this.rebuild();
-    });
+    this._scheduleZoomPreview();
+    this._scheduleZoomSettle();
   }
 
   _emitViewChange() {
@@ -862,11 +939,23 @@ export class MapView {
     return best;
   }
 
+  _queueTouchArrow(clientX, clientY) {
+    this._touchArrowPoint = { clientX, clientY };
+    if (this._touchArrowRaf) return;
+    this._touchArrowRaf = requestAnimationFrame(() => {
+      this._touchArrowRaf = 0;
+      const point = this._touchArrowPoint;
+      if (point) this._showTouchArrow(point.clientX, point.clientY);
+    });
+  }
+
   _showTouchArrow(clientX, clientY) {
     if (!this.touchArrow) return;
     const rect = this.canvas.getBoundingClientRect();
-    this.touchArrow.style.left = `${clientX - rect.left}px`;
-    this.touchArrow.style.top = `${clientY - rect.top}px`;
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    this.touchArrow.style.transform =
+      `translate3d(${x}px, ${y}px, 0) translate(-50%, calc(-100% - 14px))`;
     this.touchArrow.classList.add("is-visible");
     if (this._touchArrowTimer) {
       window.clearTimeout(this._touchArrowTimer);
@@ -876,6 +965,11 @@ export class MapView {
 
   _hideTouchArrow(delay = 0) {
     if (!this.touchArrow) return;
+    if (this._touchArrowRaf) {
+      cancelAnimationFrame(this._touchArrowRaf);
+      this._touchArrowRaf = 0;
+      this._touchArrowPoint = null;
+    }
     if (this._touchArrowTimer) window.clearTimeout(this._touchArrowTimer);
     if (delay > 0) {
       this._touchArrowTimer = window.setTimeout(() => {
@@ -939,6 +1033,7 @@ export class MapView {
   _onPointerDown = (event) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     event.preventDefault();
+    if (this._zoomPreviewActive) this._finishZoomPreview();
     if (event.pointerType === "touch") this._showTouchArrow(event.clientX, event.clientY);
     // Focusing on touch makes iOS draw a keyboard-style focus ring around
     // the whole map. Keyboard users still get it via Tab.
@@ -959,7 +1054,10 @@ export class MapView {
       return;
     }
     this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (event.pointerType === "touch") this._showTouchArrow(event.clientX, event.clientY);
+    if (event.pointerType === "touch") {
+      if (this.pinch) this._hideTouchArrow();
+      else this._queueTouchArrow(event.clientX, event.clientY);
+    }
 
     if (this.pinch) {
       this._schedulePinch();
