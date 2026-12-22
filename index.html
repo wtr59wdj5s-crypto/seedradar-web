@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07110c">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="种子雷达：Minecraft Java 1.7+ 世界种子地图与本地种子查找器，支持离线使用。">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="种子雷达">
+  <title>种子雷达 · Minecraft Java 种子地图与查找器</title>
+  <link rel="manifest" id="manifestLink" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./css/styles.css">
+  <link rel="stylesheet" href="./css/liquid-glass.css">
+</head>
+<body>
+  <a class="skip-link" href="#seedInput">跳到种子输入框</a>
+
+  <div class="liquid-bg" aria-hidden="true">
+    <i class="blob-emerald"></i>
+    <i class="blob-teal"></i>
+    <i class="blob-amber"></i>
+    <i class="blob-orchid"></i>
+  </div>
+
+  <header class="topbar">
+    <div class="brand" aria-label="种子雷达">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" role="img">
+          <rect width="48" height="48" rx="14" fill="url(#brand-bg)"/>
+          <circle cx="24" cy="24" r="14.5" fill="none" stroke="#f4c95d" stroke-width="2.2"/>
+          <path d="M24 9.5 28 20l10.5 4L28 28l-4 10.5L20 28 9.5 24 20 20Z" fill="#a9e86d"/>
+          <path d="M24 9.5 28 20l10.5 4L28 28l-4 10.5Z" fill="#7ed33f" opacity=".55"/>
+          <circle cx="24" cy="24" r="2.8" fill="#07150a" stroke="#edf9e4" stroke-width="1.1"/>
+          <defs>
+            <linearGradient id="brand-bg" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#173b27"/>
+              <stop offset="1" stop-color="#0a1911"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </span>
+      <span class="brand-copy">
+        <strong>种子雷达</strong>
+        <small>SEED RADAR</small>
+      </span>
+    </div>
+
+    <div class="topbar-center" aria-hidden="true">
+      <span class="edition-pill">JAVA EDITION</span>
+      <span class="topbar-separator"></span>
+      <span class="offline-pill" id="offlinePill"><i></i><span id="offlinePillText">本地运算</span></span>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="icon-btn lang-toggle" id="langToggle" type="button" aria-label="切换到英文" title="切换到英文" data-i18n-ignore>EN</button>
+      <button class="btn btn-ghost install-btn" id="installBtn" type="button" hidden>安装应用</button>
+      <button class="icon-btn" id="aboutBtn" type="button" aria-label="关于与帮助" title="关于与帮助">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10.5v6"/><path d="M12 7.2h.01"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="panel" id="panel" aria-label="控制面板">
+      <div class="mode-tabs" role="tablist" aria-label="使用模式">
+        <button class="mode-tab is-active" id="exploreTab" type="button" role="tab" aria-selected="true" aria-controls="explorePane" data-mode="explore">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Z"/><path d="M9 3v15M15 6v15"/></svg>
+          种子地图
+        </button>
+        <button class="mode-tab" id="findTab" type="button" role="tab" aria-selected="false" aria-controls="findPane" data-mode="find">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/><path d="M8 10.5h5M10.5 8v5"/></svg>
+          寻找种子
+        </button>
+      </div>
+
+      <div class="version-row">
+        <label for="versionSelect">游戏版本</label>
+        <div class="version-select-wrap">
+          <select id="versionSelect" aria-label="Minecraft Java 版本"></select>
+          <svg class="select-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+        </div>
+        <span class="version-note" id="versionNote">Java 1.7+</span>
+      </div>
+
+      <section class="mode-pane" id="explorePane" role="tabpanel" aria-labelledby="exploreTab">
+        <div class="card seed-card">
+          <div class="card-head">
+            <div>
+              <span class="eyebrow">WORLD SEED</span>
+              <h2>输入世界种子</h2>
+            </div>
+            <span class="badge badge-soft">本地生成</span>
+          </div>
+
+          <div class="seed-field">
+            <span class="seed-prefix" aria-hidden="true">#</span>
+            <label class="sr-only" for="seedInput">世界种子</label>
+            <input id="seedInput" name="seed" type="text" inputmode="text" enterkeyhint="go" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="数字或文本种子">
+            <button class="input-icon-btn" id="randomSeedBtn" type="button" aria-label="随机生成一个种子" title="随机种子">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="8.5" cy="8.5" r=".9" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r=".9" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r=".9" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r=".9" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r=".9" fill="currentColor" stroke="none"/></svg>
+            </button>
+          </div>
+          <p class="field-hint" id="seedHint" aria-live="polite">输入数字或文本种子；文本会按 Java 规则转换。</p>
+
+          <div class="button-row">
+            <button class="btn btn-primary grow" id="applySeedBtn" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              生成地图
+            </button>
+            <button class="btn btn-secondary" id="shareBtn" type="button" title="复制当前种子和视角的分享链接">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>
+              分享
+            </button>
+          </div>
+          <div class="seed-footer">
+            <button class="text-btn" id="copySeedBtn" type="button">复制种子数字</button>
+            <span class="dot-separator">·</span>
+            <span>支持负数和文本种子</span>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <button class="stat-card" id="spawnStat" type="button" title="将地图定位到世界出生点">
+            <span class="stat-label">世界出生点</span>
+            <strong id="spawnCoords">—</strong>
+            <span class="stat-sub">点击定位</span>
+          </button>
+          <button class="stat-card" id="centerStat" type="button" title="将地图移回坐标原点">
+            <span class="stat-label">地图中心</span>
+            <strong id="centerCoords">X 0 · Z 0</strong>
+            <span class="stat-sub">点击回到原点</span>
+          </button>
+        </div>
+
+        <div class="card jump-card">
+          <div class="card-head">
+            <div>
+              <span class="eyebrow">COORDINATES</span>
+              <h3>跳到我的坐标</h3>
+            </div>
+          </div>
+          <div class="coord-jump">
+            <label class="sr-only" for="jumpX">X 坐标</label>
+            <input id="jumpX" type="number" step="1" inputmode="decimal" placeholder="X 坐标" autocomplete="off">
+            <label class="sr-only" for="jumpZ">Z 坐标</label>
+            <input id="jumpZ" type="number" step="1" inputmode="decimal" placeholder="Z 坐标" autocomplete="off">
+            <button class="btn btn-secondary" id="jumpBtn" type="button">跳转</button>
+          </div>
+          <p class="field-hint">地图是主世界群系图，不画建筑和地形。在游戏里按 F3 查看 X / Z，填进去就能移到基地附近。</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <span class="eyebrow">MAP LAYERS</span>
+              <h3>结构图层</h3>
+            </div>
+            <div class="card-actions">
+              <button class="text-btn" id="selectAllStructures" type="button">全选</button>
+              <span class="dot-separator">·</span>
+              <button class="text-btn" id="clearStructures" type="button">清空</button>
+            </div>
+          </div>
+          <p class="card-note">勾选想在地图上看到的结构。多个标记重叠时，放大地图即可分开查看。</p>
+          <div class="chip-grid" id="structureChips" role="group" aria-label="地图结构图层"></div>
+          <div class="legend-row">
+            <span class="legend-item"><i class="legend-marker legend-spawn"></i>出生点</span>
+            <span class="legend-item"><i class="legend-marker legend-structure"></i>结构</span>
+            <span class="legend-count" id="structureCountLabel">已选 1 项</span>
+          </div>
+        </div>
+
+        <div class="tip-card">
+          <span class="tip-icon" aria-hidden="true">i</span>
+          <p>拖拽移动地图，滚轮或双指缩放，双击放大。可以用 <kbd>Tab</kbd> 聚焦地图，再用方向键平移、<kbd>+</kbd> / <kbd>-</kbd> 缩放。</p>
+        </div>
+      </section>
+
+      <section class="mode-pane" id="findPane" role="tabpanel" aria-labelledby="findTab" hidden>
+        <div class="card finder-card">
+          <div class="card-head">
+            <div>
+              <span class="eyebrow">SEED FINDER</span>
+              <h2>寻找理想种子</h2>
+            </div>
+            <span class="badge badge-soft">本地搜索</span>
+          </div>
+          <div class="finder-mode" role="group" aria-label="查找模式">
+            <button class="finder-mode-btn is-active" id="finderModeRandom" type="button" aria-pressed="true">随机找新种子</button>
+            <button class="finder-mode-btn" id="finderModeCheck" type="button" aria-pressed="false">验证当前种子</button>
+          </div>
+          <p class="card-note" id="finderModeHelp">随机生成 Java 种子，要求所有选中的结构都出现在出生点附近。全程在浏览器内计算，种子不会上传。</p>
+
+          <div class="field-block">
+            <div class="field-label-row">
+              <span class="field-label">目标结构</span>
+              <span class="field-note">同时满足</span>
+            </div>
+            <div class="chip-grid" id="finderChips" role="group" aria-label="寻找的目标结构"></div>
+          </div>
+
+          <div class="field-block">
+            <div class="field-label-row">
+              <label for="maxDistance">搜索半径</label>
+              <output id="maxDistanceOutput" for="maxDistance">1,500 格</output>
+            </div>
+            <input class="range" id="maxDistance" type="range" min="500" max="5000" step="250" value="1500">
+            <div class="range-scale"><span>500 格</span><span>5,000 格</span></div>
+          </div>
+
+          <div class="finder-grid">
+            <div class="field-block compact" id="findCountBlock">
+              <label for="findCount">找到数量</label>
+              <div class="select-wrap">
+                <select id="findCount">
+                  <option value="1">1 个</option>
+                  <option value="2">2 个</option>
+                  <option value="3" selected>3 个</option>
+                  <option value="5">5 个</option>
+                  <option value="8">8 个</option>
+                  <option value="10">10 个</option>
+                </select>
+                <svg class="select-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+              </div>
+            </div>
+            <div class="finder-version-box">
+              <span>当前版本</span>
+              <strong id="finderVersionLabel">—</strong>
+            </div>
+          </div>
+
+          <div class="button-row">
+            <button class="btn btn-primary grow" id="startFindBtn" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg>
+              <span id="startFindLabel">开始寻找</span>
+            </button>
+            <button class="btn btn-danger" id="stopFindBtn" type="button" hidden>停止</button>
+          </div>
+
+          <div class="progress-card" id="findProgress" hidden>
+            <div class="progress-head">
+              <span id="findProgressText">准备中…</span>
+              <strong id="findProgressFound">0 / 3</strong>
+            </div>
+            <div class="progress-track" role="progressbar" aria-label="找种进度" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" id="findProgressBarOuter">
+              <div class="progress-fill" id="findProgressBar"></div>
+            </div>
+            <p class="progress-note" id="findProgressNote">结构越稀有、半径越小，需要尝试的种子就越多。</p>
+          </div>
+        </div>
+
+        <div class="results-head">
+          <div>
+            <span class="eyebrow">RESULTS</span>
+            <h3 id="resultsTitle">候选种子</h3>
+          </div>
+          <button class="text-btn" id="clearResultsBtn" type="button" hidden>清空</button>
+        </div>
+        <div class="results-list" id="findResults" aria-live="polite">
+          <div class="empty-results" id="emptyResults">
+            <span class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 64 64"><circle cx="28" cy="28" r="17"/><path d="m41 41 13 13"/><path d="M21 28h14M28 21v14"/></svg>
+            </span>
+            <strong>还没有候选种子</strong>
+            <p>选择目标结构，然后开始寻找。结果会出现在这里，并可一键在地图中打开。</p>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <section class="map-shell" id="mapShell" aria-label="种子地图">
+      <canvas id="mapCanvas" tabindex="0" aria-label="可交互的 Minecraft 群系与结构地图。拖拽平移，滚轮缩放。"></canvas>
+
+      <div class="map-hud-top">
+        <button class="seed-pill glass" id="seedPill" type="button" title="编辑当前种子" aria-label="编辑当前种子">
+          <span class="pill-kicker">CURRENT SEED <span class="pill-version" id="seedPillVersion">—</span></span>
+          <span class="pill-seed" id="seedPillValue">—</span>
+        </button>
+      </div>
+
+      <div class="map-controls glass" role="group" aria-label="地图控制">
+        <button class="map-control-btn" id="zoomInBtn" type="button" aria-label="放大地图" title="放大">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button class="map-control-btn" id="zoomOutBtn" type="button" aria-label="缩小地图" title="缩小">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+        </button>
+        <span class="control-divider" aria-hidden="true"></span>
+        <button class="map-control-btn" id="locateBtn" type="button" aria-label="定位到出生点" title="定位到出生点">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button class="map-control-btn" id="originBtn" type="button" aria-label="回到坐标原点" title="回到坐标原点">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10.5V19h11v-8.5"/><path d="M10 19v-5h4v5"/></svg>
+        </button>
+      </div>
+
+      <div class="map-readout glass" id="mapReadout">
+        <span class="readout-coords" id="mapCoords">X 0 · Z 0</span>
+        <span class="readout-dot">·</span>
+        <span class="readout-biome" id="mapBiome">正在读取群系…</span>
+      </div>
+
+      <div class="map-legend glass" aria-hidden="true">
+        <span><i class="legend-marker legend-spawn"></i>出生点</span>
+        <span><i class="legend-marker legend-structure"></i>结构</span>
+      </div>
+
+      <div class="map-tooltip" id="mapTooltip" role="tooltip" hidden></div>
+    </section>
+  </main>
+
+  <dialog class="dialog" id="aboutDialog" aria-labelledby="aboutTitle">
+    <div class="dialog-card">
+      <div class="dialog-head">
+        <div>
+          <span class="eyebrow">ABOUT</span>
+          <h2 id="aboutTitle">关于种子雷达</h2>
+        </div>
+        <button class="icon-btn" id="closeAboutBtn" type="button" aria-label="关闭" title="关闭">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <p>种子雷达是一个为 Minecraft Java Edition 制作的种子地图与查找工具。打开页面后，世界生成引擎会下载到本机并在浏览器内运行，种子不会发送到任何服务器。</p>
+        <ul class="about-list">
+          <li><strong>版本：</strong>支持 Java 1.7 至 1.21.4。版本列表来自内置的 Cubiomes 引擎，例如引擎标签“1.21 WD”在界面中显示为 1.21.4；引擎的 1.20 版本同时覆盖 1.20 和 1.20.1。</li>
+          <li><strong>出生点：</strong>使用引擎的出生点搜索算法计算，通常与游戏内实际出生点一致；使用自定义世界类型、模组或数据包时可能不同。</li>
+          <li><strong>结构：</strong>可定位村庄、神殿、海底神殿、林地府邸、远古城市、试炼密室等 14 种主世界结构。要塞、废弃矿井、沙漠水井、紫水晶洞和下界/末地结构使用特殊算法，当前版本暂不显示。</li>
+          <li><strong>版本限制：</strong>仅支持 Java Edition。基岩版的群系与结构生成规则不同，不能复用这里的结果。地图只画主世界群系和结构，不画建筑、地形，也不是以你的基地为中心（默认在地图原点）。</li>
+          <li><strong>离线使用：</strong>首次加载完成后，可作为 PWA 安装到桌面或主屏幕，并在离线状态下使用。</li>
+        </ul>
+        <p class="credit-line">生成引擎：<a href="https://github.com/afzalimdad9/mc-seed-map" target="_blank" rel="noreferrer">mc-seed-map</a> / <a href="https://github.com/Cubitect/cubiomes" target="_blank" rel="noreferrer">Cubiomes</a>（MIT）。查看 <a href="./THIRD_PARTY_NOTICES.txt" target="_blank" rel="noreferrer">第三方许可</a>。本项目与 Mojang Studios、Microsoft 无关，Minecraft 是其各自的商标。</p>
+      </div>
+      <div class="dialog-actions">
+        <button class="btn btn-primary" id="aboutDoneBtn" type="button">知道了</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="dialog" id="installDialog" aria-labelledby="installTitle">
+    <div class="dialog-card">
+      <div class="dialog-head">
+        <div>
+          <span class="eyebrow">INSTALL</span>
+          <h2 id="installTitle">把种子雷达装到设备上</h2>
+        </div>
+        <button class="icon-btn" id="closeInstallBtn" type="button" aria-label="关闭" title="关闭">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <div class="install-step">
+          <span class="step-number">1</span>
+          <div><strong>iPhone / iPad（Safari）</strong><p>点击底部的“分享”按钮，然后选择“添加到主屏幕”。</p></div>
+        </div>
+        <div class="install-step">
+          <span class="step-number">2</span>
+          <div><strong>Android（Chrome / Edge）</strong><p>打开浏览器菜单，选择“安装应用”或“添加到主屏幕”。</p></div>
+        </div>
+        <div class="install-step">
+          <span class="step-number">3</span>
+          <div><strong>电脑（Chrome / Edge）</strong><p>点击地址栏右侧的安装图标，或打开浏览器菜单选择“安装种子雷达”。</p></div>
+        </div>
+        <p class="dialog-note">安装后无需联网也能打开，前提是至少成功加载过一次。</p>
+      </div>
+      <div class="dialog-actions">
+        <button class="btn btn-primary" id="installDoneBtn" type="button">好的</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="boot-overlay" id="bootOverlay" role="status" aria-live="polite">
+    <div class="boot-card">
+      <span class="boot-logo" aria-hidden="true">
+        <svg viewBox="0 0 64 64">
+          <circle cx="32" cy="32" r="23" fill="none" stroke="#f4c95d" stroke-width="2.6"/>
+          <path d="M32 10 38 26l16 6-16 6-6 16-6-16-16-6 16-6Z" fill="#a9e86d"/>
+          <path d="M32 10 38 26l16 6-16 6-6 16Z" fill="#7ed33f" opacity=".55"/>
+          <circle cx="32" cy="32" r="3.6" fill="#07150a" stroke="#edf9e4" stroke-width="1.4"/>
+        </svg>
+      </span>
+      <h1>种子雷达</h1>
+      <p id="bootMessage">正在加载本地世界生成引擎…</p>
+      <div class="spinner" id="bootSpinner" aria-hidden="true"></div>
+      <button class="btn btn-secondary" id="bootRetryBtn" type="button" hidden>重新加载</button>
+    </div>
+  </div>
+
+  <noscript>
+    <div class="noscript">种子雷达需要启用 JavaScript 才能生成地图和查找种子。</div>
+  </noscript>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
