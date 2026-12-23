@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Seed Radar · Minecraft Java Seed Map & Finder",
   "short_name": "Seed Radar",
-  "description": "Seed Radar is a world seed map and local seed finder for Minecraft Java 1.7+. Enter a seed to view biomes and structures, or search for candidate worlds by target structures. Works offline.",
+  "description": "Seed Radar is a world seed map and local seed finder for Minecraft Java 1.7+, with a 1.18+ Bedrock biome map beta. Enter a seed to view biomes and structures, or search for candidate worlds by target structures. Works offline.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "./",

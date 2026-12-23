@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#07110c">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="种子雷达：Minecraft Java 1.7+ 世界种子地图与本地种子查找器，支持离线使用。">
+  <meta name="description" content="种子雷达：Minecraft Java 1.7+ 世界种子地图与本地种子查找器，含基岩版 1.18+ 群系地图 Beta；支持离线使用。">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="种子雷达">
-  <title>种子雷达 · Minecraft Java 种子地图与查找器</title>
+  <title>种子雷达 · Minecraft Java 种子地图与查找器（含基岩版 Beta）</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="manifest" id="manifestLink" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml">
@@ -60,7 +60,7 @@
     </div>
 
     <div class="topbar-center" aria-hidden="true">
-      <span class="edition-pill">JAVA EDITION</span>
+      <span class="edition-pill" id="editionPill">JAVA EDITION</span>
       <span class="topbar-separator"></span>
       <span class="offline-pill" id="offlinePill"><i></i><span id="offlinePillText">本地运算</span></span>
     </div>
@@ -76,7 +76,7 @@
 
   <main class="workspace">
     <aside class="panel" id="panel" aria-label="控制面板">
-      <div class="mode-tabs" role="tablist" aria-label="使用模式">
+      <div class="mode-tabs" id="modeTabs" role="tablist" aria-label="使用模式">
         <button class="mode-tab is-active" id="exploreTab" type="button" role="tab" aria-selected="true" aria-controls="explorePane" data-mode="explore">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Z"/><path d="M9 3v15M15 6v15"/></svg>
           种子地图
@@ -85,6 +85,16 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/><path d="M8 10.5h5M10.5 8v5"/></svg>
           寻找种子
         </button>
+      </div>
+
+      <div class="edition-switch" id="editionSwitch" role="group" aria-label="游戏版本类型">
+        <button class="edition-btn is-active" id="editionJavaBtn" type="button" aria-pressed="true">Java 版</button>
+        <button class="edition-btn" id="editionBedrockBtn" type="button" aria-pressed="false">基岩版 <span class="edition-beta-tag">Beta</span></button>
+      </div>
+
+      <div class="bedrock-banner" id="bedrockBanner" role="status" hidden>
+        <strong>基岩版 Beta</strong>
+        <p>当前仅提供 1.18+ 群系地图参考；结构、出生点和种子查找暂不支持。</p>
       </div>
 
       <div class="version-row">
@@ -163,7 +173,7 @@
           <p class="field-hint">地图是主世界群系图，不画建筑和地形。在游戏里按 F3 查看 X / Z，填进去就能移到基地附近。</p>
         </div>
 
-        <div class="card">
+        <div class="card" id="structureCard">
           <div class="card-head">
             <div>
               <span class="eyebrow">MAP LAYERS</span>
@@ -348,12 +358,12 @@
         </button>
       </div>
       <div class="dialog-body">
-        <p>种子雷达是一个为 Minecraft Java Edition 制作的种子地图与查找工具。打开页面后，世界生成引擎会下载到本机并在浏览器内运行，种子不会发送到任何服务器。</p>
+        <p>种子雷达是一个为 Minecraft Java Edition 制作的种子地图与查找工具，并提供基岩版群系地图 Beta。打开页面后，世界生成引擎会下载到本机并在浏览器内运行，种子不会发送到任何服务器。</p>
         <ul class="about-list">
           <li><strong>版本：</strong>支持 Java 1.7 至 1.21.4。版本列表来自内置的 Cubiomes 引擎，例如引擎标签“1.21 WD”在界面中显示为 1.21.4；引擎的 1.20 版本同时覆盖 1.20 和 1.20.1。</li>
           <li><strong>出生点：</strong>使用引擎的出生点搜索算法计算，通常与游戏内实际出生点一致；使用自定义世界类型、模组或数据包时可能不同。</li>
           <li><strong>结构：</strong>可定位村庄、神殿、海底神殿、林地府邸、远古城市、试炼密室等 14 种主世界结构。要塞、废弃矿井、沙漠水井、紫水晶洞和下界/末地结构使用特殊算法，当前版本暂不显示。</li>
-          <li><strong>版本限制：</strong>仅支持 Java Edition。基岩版的群系与结构生成规则不同，不能复用这里的结果。地图只画主世界群系和结构，不画建筑、地形，也不是以你的基地为中心（默认在地图原点）。</li>
+          <li><strong>版本限制：</strong>Java 版支持 1.7 至 1.21.4；基岩版 Beta 仅提供 1.18+ 群系地图参考（使用 Java 引擎近似），结构、出生点和种子查找暂不支持。地图只画主世界群系和结构，不画建筑、地形，也不是以你的基地为中心（默认在地图原点）。</li>
           <li><strong>离线使用：</strong>首次加载完成后，可作为 PWA 安装到桌面或主屏幕，并在离线状态下使用。</li>
         </ul>
         <p class="credit-line">生成引擎：<a href="https://github.com/afzalimdad9/mc-seed-map" target="_blank" rel="noreferrer">mc-seed-map</a> / <a href="https://github.com/Cubitect/cubiomes" target="_blank" rel="noreferrer">Cubiomes</a>（MIT）。查看 <a href="./THIRD_PARTY_NOTICES.txt" target="_blank" rel="noreferrer">第三方许可</a>。本项目与 Mojang Studios、Microsoft 无关，Minecraft 是其各自的商标。</p>

@@ -23,9 +23,16 @@ const DEFAULT_EMPTY_RESULTS = Object.freeze({
 const RANGE_MIN = 500;
 const RANGE_MAX = 5000;
 const RANGE_STEP = 250;
+const BEDROCK_VERSIONS = Object.freeze([
+  { value: 28, label: "1.21" },
+  { value: 25, label: "1.20" },
+  { value: 24, label: "1.19" },
+  { value: 22, label: "1.18" },
+]);
 
 const state = {
   mode: "explore",
+  edition: "java",
   versionValue: null,
   seed: null,
   spawn: null,
@@ -62,10 +69,11 @@ function $(id) {
 function cacheDom() {
   const ids = [
     "langToggle", "installBtn", "androidDownloadBtn", "aboutBtn", "offlinePill", "offlinePillText",
+    "editionPill", "editionJavaBtn", "editionBedrockBtn", "bedrockBanner", "modeTabs",
     "exploreTab", "findTab", "explorePane", "findPane",
     "versionSelect", "versionNote",
     "seedInput", "seedHint", "randomSeedBtn", "applySeedBtn", "shareBtn", "copySeedBtn",
-    "spawnStat", "centerStat", "spawnCoords", "centerCoords",
+    "spawnStat", "centerStat", "spawnCoords", "centerCoords", "structureCard",
     "jumpX", "jumpZ", "jumpBtn",
     "structureChips", "selectAllStructures", "clearStructures", "structureCountLabel",
     "finderModeRandom", "finderModeCheck", "finderModeHelp",
@@ -119,7 +127,18 @@ function readHashState() {
   if (params.get("m") === "find" || params.get("m") === "explore") {
     result.mode = params.get("m");
   }
+  const edition = params.get("e") ?? params.get("edition");
+  if (edition === "java" || edition === "bedrock") result.edition = edition;
   return result;
+}
+
+function bedrockVersionValue(value) {
+  const version = Number(value);
+  if (BEDROCK_VERSIONS.some((item) => item.value === version)) return version;
+  if (version >= 26) return BEDROCK_VERSIONS[0].value;
+  if (version >= 25) return 25;
+  if (version >= 23) return 24;
+  return BEDROCK_VERSIONS[BEDROCK_VERSIONS.length - 1].value;
 }
 
 function availableStructureNames(versionValue) {
@@ -140,9 +159,12 @@ function initStateFromStorage() {
   const saved = readSavedState() || {};
   const hash = readHashState() || {};
   const fallbackVersion = engine.defaultVersion.value;
+  const hasHash = Object.keys(hash).length > 0;
+  const edition = hash.edition ?? (!hasHash && saved.edition === "bedrock" ? "bedrock" : "java");
 
   let versionValue = Number(hash.version ?? saved.version ?? fallbackVersion);
   if (!engine.getVersion(versionValue)) versionValue = fallbackVersion;
+  if (edition === "bedrock") versionValue = bedrockVersionValue(versionValue);
 
   let seed;
   try {
@@ -183,6 +205,7 @@ function initStateFromStorage() {
   const count = [1, 2, 3, 5, 8, 10].includes(savedCount) ? savedCount : 3;
 
   state.finder.mode = saved.finder?.mode === "check" ? "check" : "random";
+  state.edition = edition;
   state.versionValue = versionValue;
   state.seed = seed;
   state.view = view;
@@ -190,11 +213,17 @@ function initStateFromStorage() {
   state.finder.targets = targets;
   state.finder.maxDistance = maxDistance;
   state.finder.count = count;
-  state.mode = hash.mode === "find" || saved.mode === "find" ? "find" : "explore";
+  state.mode =
+    edition === "bedrock"
+      ? "explore"
+      : hash.mode === "find" || saved.mode === "find"
+        ? "find"
+        : "explore";
 }
 
 function serializableState() {
   return {
+    edition: state.edition,
     version: state.versionValue,
     seed: formatSeed(state.seed),
     view: {
@@ -231,6 +260,7 @@ function buildHash() {
       .join(","),
   );
   params.set("m", state.mode);
+  params.set("e", state.edition);
   return `#${params.toString()}`;
 }
 
@@ -314,12 +344,97 @@ function updateSeedHint() {
 }
 
 function versionLabel(versionValue = state.versionValue) {
+  if (state.edition === "bedrock") {
+    const match = BEDROCK_VERSIONS.find((item) => item.value === versionValue);
+    return match ? `Bedrock ${match.label}` : "Bedrock";
+  }
   return engine.getVersion(versionValue)?.label || "未知版本";
+}
+
+function populateVersionOptions() {
+  const entries = state.edition === "bedrock"
+    ? BEDROCK_VERSIONS.map((version) => ({
+        value: version.value,
+        label: version.label,
+        title: "基岩版 Beta 群系参考",
+      }))
+    : engine.versionsNewestFirst.map((version) => ({
+        value: version.value,
+        label: version.label,
+        title: `Cubiomes 版本标签：${version.engineLabel}`,
+      }));
+
+  el.versionSelect.replaceChildren(
+    ...entries.map((entry) => {
+      const option = document.createElement("option");
+      option.value = String(entry.value);
+      option.textContent = entry.label;
+      option.title = entry.title;
+      return option;
+    }),
+  );
+  el.versionSelect.value = String(state.versionValue);
+}
+
+function applyEditionUi() {
+  const isBedrock = state.edition === "bedrock";
+  el.editionJavaBtn.classList.toggle("is-active", !isBedrock);
+  el.editionBedrockBtn.classList.toggle("is-active", isBedrock);
+  el.editionJavaBtn.setAttribute("aria-pressed", String(!isBedrock));
+  el.editionBedrockBtn.setAttribute("aria-pressed", String(isBedrock));
+  el.bedrockBanner.hidden = !isBedrock;
+  el.modeTabs.classList.toggle("is-single", isBedrock);
+  el.findTab.hidden = isBedrock;
+  el.findTab.disabled = isBedrock;
+  el.structureCard.hidden = isBedrock;
+  el.spawnStat.hidden = isBedrock;
+  el.locateBtn.hidden = isBedrock;
+  el.versionSelect.setAttribute(
+    "aria-label",
+    isBedrock ? "Minecraft 基岩版 Beta 版本" : "Minecraft Java 版本",
+  );
+  if (el.editionPill) {
+    el.editionPill.textContent = isBedrock ? "BEDROCK BETA" : "JAVA EDITION";
+  }
+  document.documentElement.classList.toggle("is-bedrock-beta", isBedrock);
+}
+
+function handleEditionChange(edition) {
+  const nextEdition = edition === "bedrock" ? "bedrock" : "java";
+  if (nextEdition === state.edition) return;
+  if (state.finderRunning) {
+    showToast("正在寻找种子，请先停止");
+    return;
+  }
+
+  state.edition = nextEdition;
+  state.mode = "explore";
+  if (nextEdition === "bedrock") {
+    state.versionValue = bedrockVersionValue(state.versionValue);
+  }
+  state.results = [];
+  state.emptyResults = { ...DEFAULT_EMPTY_RESULTS };
+  el.findProgress.hidden = true;
+  el.findProgressNote.textContent = "结构越稀有、半径越小，需要尝试的种子就越多。";
+
+  populateVersionOptions();
+  applyEditionUi();
+  setMode(state.mode);
+  commitWorld({
+    seed: state.seed,
+    view: state.view,
+    toastText: nextEdition === "bedrock"
+      ? "已切换到基岩版 Beta（仅群系预览）"
+      : "已切换到 Java 版",
+  });
+  renderResults();
 }
 
 function updateFinderVersionUi() {
   el.finderVersionLabel.textContent = versionLabel();
-  el.versionNote.textContent = `Java 1.7 – ${engine.versionsNewestFirst[0]?.label || "1.21.4"}`;
+  el.versionNote.textContent = state.edition === "bedrock"
+    ? "群系参考 · 仅 1.18+"
+    : `Java 1.7 – ${engine.versionsNewestFirst[0]?.label || "1.21.4"}`;
 }
 
 function syncCenterHud() {
@@ -676,8 +791,9 @@ function commitWorld({
   toastText = null,
 } = {}) {
   const version = Number(versionValue);
+  const isBedrock = state.edition === "bedrock";
   engine.initWorld(version, seed);
-  const spawn = engine.getSpawn();
+  const spawn = isBedrock ? null : engine.getSpawn();
 
   state.versionValue = version;
   state.seed = seed;
@@ -691,7 +807,7 @@ function commitWorld({
 
   mapView.setView(state.view, { redraw: false });
   mapView.setWorld({ versionValue: version, seed, spawn }, { redraw: false });
-  mapView.setSelected(state.selectedStructures, { redraw: false });
+  mapView.setSelected(isBedrock ? new Set() : state.selectedStructures, { redraw: false });
   mapView.rebuild();
 
   syncWorldUi();
@@ -992,6 +1108,7 @@ function handleFinderMessage(event) {
 // --------------------------------------------------------------------- modes
 
 function setMode(mode) {
+  if (state.edition === "bedrock" && mode === "find") mode = "explore";
   state.mode = mode === "find" ? "find" : "explore";
   const isFind = state.mode === "find";
   el.exploreTab.classList.toggle("is-active", !isFind);
@@ -1229,12 +1346,15 @@ function bindAppEvents() {
     tab.addEventListener("keydown", (event) => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
+      if (state.edition === "bedrock") return;
       const next = state.mode === "explore" ? "find" : "explore";
       setMode(next);
       (next === "explore" ? el.exploreTab : el.findTab).focus();
     });
   }
 
+  el.editionJavaBtn.addEventListener("click", () => handleEditionChange("java"));
+  el.editionBedrockBtn.addEventListener("click", () => handleEditionChange("bedrock"));
   el.versionSelect.addEventListener("change", handleVersionChange);
 
   el.seedInput.addEventListener("input", updateSeedHint);
@@ -1415,9 +1535,10 @@ function hideBootOverlay() {
 function setupMap() {
   mapView = new MapView(el.mapCanvas, engine, mapHandlers);
   mapView.setView(state.view, { redraw: false });
-  mapView.setSelected(state.selectedStructures, { redraw: false });
+  const isBedrock = state.edition === "bedrock";
+  mapView.setSelected(isBedrock ? new Set() : state.selectedStructures, { redraw: false });
   engine.initWorld(state.versionValue, state.seed);
-  state.spawn = engine.getSpawn();
+  state.spawn = isBedrock ? null : engine.getSpawn();
   mapView.setWorld(
     { versionValue: state.versionValue, seed: state.seed, spawn: state.spawn },
     { redraw: false },
@@ -1431,6 +1552,7 @@ function exposeDebugApi() {
     get state() {
       return {
         mode: state.mode,
+        edition: state.edition,
         versionValue: state.versionValue,
         seed: formatSeed(state.seed),
         spawn: state.spawn,
@@ -1469,16 +1591,9 @@ async function boot() {
     engine = new SeedEngine();
     await engine.init();
 
-    const options = engine.versionsNewestFirst.map((version) => {
-      const option = document.createElement("option");
-      option.value = String(version.value);
-      option.textContent = version.label;
-      option.title = `Cubiomes 版本标签：${version.engineLabel}`;
-      return option;
-    });
-    el.versionSelect.replaceChildren(...options);
-
     initStateFromStorage();
+    populateVersionOptions();
+    applyEditionUi();
     el.seedInput.value = formatSeed(state.seed);
     updateSeedHint();
     setupMap();

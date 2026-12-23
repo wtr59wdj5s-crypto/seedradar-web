@@ -2,7 +2,7 @@
   "id": "./",
   "name": "种子雷达 · Minecraft Java 种子地图与查找器",
   "short_name": "种子雷达",
-  "description": "Minecraft Java 1.7+ 世界种子地图与本地种子查找器。输入种子查看群系和结构，或按目标结构寻找候选世界；支持离线使用。",
+  "description": "Minecraft Java 1.7+ 世界种子地图与本地种子查找器，含基岩版 1.18+ 群系地图 Beta。输入种子查看群系和结构，或按目标结构寻找候选世界；支持离线使用。",
   "lang": "zh-CN",
   "dir": "ltr",
   "start_url": "./",

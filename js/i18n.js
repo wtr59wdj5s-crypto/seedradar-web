@@ -16,7 +16,7 @@ const TRANSLATE_ATTRS = ["title", "aria-label", "placeholder"];
 
 const TRANSLATIONS = {
   // Static shell
-  "种子雷达 · Minecraft Java 种子地图与查找器": "Seed Radar · Minecraft Java Seed Map & Finder",
+  "种子雷达 · Minecraft Java 种子地图与查找器（含基岩版 Beta）": "Seed Radar · Minecraft Java Seed Map & Finder (Bedrock Beta)",
   "跳到种子输入框": "Skip to seed input",
   "种子雷达": "Seed Radar",
   "本地运算": "On-device",
@@ -25,6 +25,13 @@ const TRANSLATIONS = {
   "种子地图": "Seed Map",
   "寻找种子": "Seed Finder",
   "游戏版本": "Game version",
+  "游戏版本类型": "Edition",
+  "Java 版": "Java",
+  "基岩版": "Bedrock",
+  "基岩版 Beta": "Bedrock Beta",
+  "基岩版 Beta 群系参考": "Bedrock Beta biome preview",
+  "当前仅提供 1.18+ 群系地图参考；结构、出生点和种子查找暂不支持。": "Currently provides a 1.18+ biome map preview only; structures, spawn, and seed search are not supported yet.",
+  "群系参考 · 仅 1.18+": "Biome preview · 1.18+ only",
   "输入世界种子": "Enter world seed",
   "本地生成": "Generated locally",
   "世界种子": "World seed",
@@ -80,7 +87,7 @@ const TRANSLATIONS = {
   "选择目标结构，然后开始寻找。结果会出现在这里，并可一键在地图中打开。": "Select target structures and start a search. Results appear here and can be opened in the map with one click.",
   "正在读取群系…": "Reading biome…",
   "关于种子雷达": "About Seed Radar",
-  "种子雷达是一个为 Minecraft Java Edition 制作的种子地图与查找工具。打开页面后，世界生成引擎会下载到本机并在浏览器内运行，种子不会发送到任何服务器。": "Seed Radar is a seed map and finder for Minecraft Java Edition. The world-generation engine is loaded onto your device and runs in the browser; your seed is never sent to any server.",
+  "种子雷达是一个为 Minecraft Java Edition 制作的种子地图与查找工具，并提供基岩版群系地图 Beta。打开页面后，世界生成引擎会下载到本机并在浏览器内运行，种子不会发送到任何服务器。": "Seed Radar is a seed map and finder for Minecraft Java Edition, with a Bedrock Edition biome map beta. The world-generation engine is loaded onto your device and runs in the browser; your seed is never sent to any server.",
   "版本：": "Versions:",
   "支持 Java 1.7 至 1.21.4。版本列表来自内置的 Cubiomes 引擎，例如引擎标签“1.21 WD”在界面中显示为 1.21.4；引擎的 1.20 版本同时覆盖 1.20 和 1.20.1。": "Supports Java 1.7 through 1.21.4. Version labels come from the bundled Cubiomes engine; for example, engine tag “1.21 WD” is shown as 1.21.4, and engine 1.20 covers both 1.20 and 1.20.1.",
   "出生点：": "Spawn:",
@@ -88,7 +95,7 @@ const TRANSLATIONS = {
   "结构：": "Structures:",
   "可定位村庄、神殿、海底神殿、林地府邸、远古城市、试炼密室等 14 种主世界结构。要塞、废弃矿井、沙漠水井、紫水晶洞和下界/末地结构使用特殊算法，当前版本暂不显示。": "Locates 14 Overworld structures, including villages, temples, ocean monuments, woodland mansions, ancient cities, and trial chambers. Strongholds, mineshafts, desert wells, amethyst geodes, and Nether/End structures use special algorithms and are not shown in this version.",
   "版本限制：": "Version limits:",
-  "仅支持 Java Edition。基岩版的群系与结构生成规则不同，不能复用这里的结果。地图只画主世界群系和结构，不画建筑、地形，也不是以你的基地为中心（默认在地图原点）。": "Java Edition only. Bedrock Edition uses different biome and structure generation, so these results do not apply. The map draws Overworld biomes and structures only; it does not draw buildings or terrain, and it is not centered on your base (it starts at the map origin).",
+  "Java 版支持 1.7 至 1.21.4；基岩版 Beta 仅提供 1.18+ 群系地图参考（使用 Java 引擎近似），结构、出生点和种子查找暂不支持。地图只画主世界群系和结构，不画建筑、地形，也不是以你的基地为中心（默认在地图原点）。": "Java supports 1.7 through 1.21.4. Bedrock Beta provides only a 1.18+ biome map preview (approximated with the Java engine); structures, spawn, and seed search are not supported yet. The map draws Overworld biomes and structures only; it does not draw buildings or terrain, and it is not centered on your base (it starts at the map origin).",
   "离线使用：": "Offline use:",
   "首次加载完成后，可作为 PWA 安装到桌面或主屏幕，并在离线状态下使用。": "After the first successful load, you can install it as a PWA to your desktop or home screen and use it offline.",
   "生成引擎：": "Engine:",
@@ -114,6 +121,7 @@ const TRANSLATIONS = {
   "控制面板": "Control panel",
   "使用模式": "Mode",
   "Minecraft Java 版本": "Minecraft Java version",
+  "Minecraft 基岩版 Beta 版本": "Minecraft Bedrock Beta version",
   "数字或文本种子": "Numeric or text seed",
   "随机种子": "Random seed",
   "随机生成一个种子": "Generate a random seed",
@@ -151,6 +159,9 @@ const TRANSLATIONS = {
   "复制失败，请长按种子手动复制": "Copy failed; press and hold the seed to copy it manually",
   "在地图中打开": "Open in map",
   "地图已更新": "Map updated",
+  "已切换到基岩版 Beta（仅群系预览）": "Switched to Bedrock Beta (biome preview only)",
+  "已切换到 Java 版": "Switched to Java Edition",
+  "正在寻找种子，请先停止": "A seed search is running; stop it first",
   "搜索线程出错": "Search worker error",
   "请刷新页面后重试。你的浏览器需要支持 Web Worker 和 WebAssembly。": "Refresh the page and try again. Your browser must support Web Worker and WebAssembly.",
   "搜索线程出错，请重试。": "Search worker error. Please try again.",
@@ -262,12 +273,12 @@ for (const [id, label] of Object.entries(BIOME_LABELS)) {
 }
 
 const TITLES = {
-  zh: "种子雷达 · Minecraft Java 种子地图与查找器",
-  en: "Seed Radar · Minecraft Java Seed Map & Finder",
+  zh: "种子雷达 · Minecraft Java 种子地图与查找器（含基岩版 Beta）",
+  en: "Seed Radar · Minecraft Java Seed Map & Finder (Bedrock Beta)",
 };
 const DESCRIPTIONS = {
-  zh: "种子雷达：Minecraft Java 1.7+ 世界种子地图与本地种子查找器，支持离线使用。",
-  en: "Seed Radar: world seed map and local seed finder for Minecraft Java 1.7+, available offline.",
+  zh: "种子雷达：Minecraft Java 1.7+ 世界种子地图与本地种子查找器，含基岩版 1.18+ 群系地图 Beta；支持离线使用。",
+  en: "Seed Radar: world seed map and local seed finder for Minecraft Java 1.7+, with a 1.18+ Bedrock biome map beta, available offline.",
 };
 const APPLE_TITLES = { zh: "种子雷达", en: "Seed Radar" };
 const MANIFESTS = { zh: "./manifest.zh.webmanifest", en: "./manifest.webmanifest" };
